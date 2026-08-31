@@ -3,16 +3,13 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { getGraves } from "@/services/graves";
+import { findGrave } from "@/services/graves";
 
 export default function HomePage() {
   const router = useRouter();
 
   const [graveNumber, setGraveNumber] = useState("");
-  const [zoneName, setZoneName] = useState("");
   const [name, setName] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -21,45 +18,45 @@ export default function HomePage() {
     e.preventDefault();
     setError("");
 
-    if (!graveNumber && !zoneName && !name && !dateFrom && !dateTo) {
-      setError("Enter at least one search field.");
+    const trimmedGraveNumber = graveNumber.trim();
+    const trimmedName = name.trim();
+
+    if (!trimmedGraveNumber && !trimmedName) {
+      setError("Enter a Grave ID or a name to search.");
       return;
     }
 
     setLoading(true);
 
     try {
-      const allGraves = await getGraves();
-
-      // Only records an admin has actually assigned a plot to are
-      // searchable — same rule the Grave List page enforces.
-      const assigned = allGraves.filter((g) => g.grave_id !== null);
-
-      const matches = assigned.filter((g) => {
-        if (graveNumber && String(g.grave_id ?? "") !== graveNumber.trim()) return false;
-        if (zoneName && !(g.zone_id ?? "").toLowerCase().includes(zoneName.trim().toLowerCase()))
-          return false;
-        if (name) {
-          const fullName = `${g.deceased_name} ${g.deceased_surname ?? ""}`.toLowerCase();
-          if (!fullName.includes(name.trim().toLowerCase())) return false;
-        }
-        if (dateFrom && (!g.date_of_death || g.date_of_death < dateFrom)) return false;
-        if (dateTo && (!g.date_of_death || g.date_of_death > dateTo)) return false;
-        return true;
+      // When both boxes are filled, this requires BOTH to match the same
+      // record - grave_id=7 + name=imran only returns a hit if grave 7 is
+      // actually named something containing "imran". If grave 7 exists
+      // but under a different name, this correctly finds nothing rather
+      // than returning grave 7 regardless.
+      const result = await findGrave({
+        graveId: trimmedGraveNumber || undefined,
+        name: trimmedName || undefined,
+        page: 1,
+        pageSize: 20,
       });
 
-      if (matches.length === 0) {
+      if (result.total === 0) {
         setError("No grave found.");
         return;
       }
 
-      if (matches.length === 1) {
-        router.push(`/graves/${matches[0].id}`);
+      if (result.total === 1) {
+        router.push(`/graves/${result.items[0].id}`);
         return;
       }
 
-      // Multiple matches — send them to the full list to browse/refine.
-      router.push("/graves");
+      // Multiple matches - carry the more specific criterion over so
+      // /graves shows these results immediately, since its search bar
+      // only supports one field at a time.
+      const field = trimmedGraveNumber ? "old_grave_id" : "deceased_name";
+      const term = trimmedGraveNumber || trimmedName;
+      router.push(`/graves?field=${field}&term=${encodeURIComponent(term)}`);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

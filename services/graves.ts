@@ -28,6 +28,7 @@ export interface GraveData {
 
 export async function getGraves(): Promise<GraveData[]> {
   const response = await fetch(`${API_BASE_URL}/graves/`, {
+    credentials: "include",
     method: "GET",
   });
   
@@ -47,7 +48,8 @@ export type GraveSearchField =
   | "deceased_surname"
   | "father_or_husband_name"
   | "gender"
-  | "date_of_death";
+  | "date_of_death"
+  | "old_grave_id";
 
 export interface GravePaginatedResponse {
   items: GraveData[];
@@ -73,12 +75,45 @@ export async function searchGraves(params: {
   });
 
   const response = await fetch(`${API_BASE_URL}/graves/search?${query.toString()}`, {
+    credentials: "include",
     method: "GET",
   });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
     throw new Error(errorData?.detail ?? "Failed to search graves.");
+  }
+
+  return response.json();
+}
+
+// Home page "Find Your Loved Ones" finder (/graves/find). Unlike
+// searchGraves() above (exactly one field), this ANDs grave_id and name
+// together when both are given - so grave_id=7 + name=imran only matches
+// if grave 7 is actually named something containing "imran".
+export async function findGrave(params: {
+  graveId?: string;
+  name?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<GravePaginatedResponse> {
+  const { graveId, name, page = 1, pageSize = 20 } = params;
+
+  const query = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  if (graveId) query.set("grave_id", graveId);
+  if (name) query.set("name", name);
+
+  const response = await fetch(`${API_BASE_URL}/graves/find?${query.toString()}`, {
+    credentials: "include",
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.detail ?? "Failed to find grave.");
   }
 
   return response.json();
@@ -101,6 +136,7 @@ export async function getPublicGraveSuggestions(params: {
   });
 
   const response = await fetch(`${API_BASE_URL}/graves/suggestions?${query.toString()}`, {
+    credentials: "include",
     method: "GET",
   });
 
@@ -147,6 +183,7 @@ export interface GraveWithInformerData {
 
 export async function getGravesWithInformers(): Promise<GraveWithInformerData[]> {
   const response = await fetch(`${API_BASE_URL}/graves/with-informers`, {
+    credentials: "include",
     method: "GET",
   });
 
@@ -206,6 +243,7 @@ export async function searchGravesWithInformers(params: {
   }
 
   const response = await fetch(`${API_BASE_URL}/graves/with-informers/search?${query.toString()}`, {
+    credentials: "include",
     method: "GET",
   });
 
@@ -236,6 +274,7 @@ export async function getGraveSearchSuggestions(params: {
   });
 
   const response = await fetch(`${API_BASE_URL}/graves/with-informers/suggestions?${query.toString()}`, {
+    credentials: "include",
     method: "GET",
   });
 
@@ -286,6 +325,7 @@ export interface GraveInformerDetailData {
 
 export async function getGraveWithInformer(id: string): Promise<GraveInformerDetailData> {
   const response = await fetch(`${API_BASE_URL}/graves/${id}/with-informer`, {
+    credentials: "include",
     method: "GET",
   });
 
@@ -333,6 +373,7 @@ export async function updateGraveWithInformer(
   payload: GraveInformerUpdatePayload
 ): Promise<GraveInformerDetailData> {
   const response = await fetch(`${API_BASE_URL}/graves/${id}/with-informer`, {
+    credentials: "include",
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -351,6 +392,7 @@ export async function updateGraveWithInformer(
 
 export async function deleteGrave(id: string): Promise<void> {
   const response = await fetch(`${API_BASE_URL}/graves/${id}`, {
+    credentials: "include",
     method: "DELETE",
   });
 
@@ -394,6 +436,7 @@ export async function createGraveWithInformer(
   payload: CreateGraveInformerPayload
 ): Promise<GraveInformerDetailData> {
   const response = await fetch(`${API_BASE_URL}/graves/with-informer`, {
+    credentials: "include",
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -436,7 +479,10 @@ export interface DeletedGraveWithInformerData {
 }
 
 export async function getDeletedGraves(): Promise<DeletedGraveWithInformerData[]> {
-  const response = await fetch(`${API_BASE_URL}/graves/deleted`, { method: "GET" });
+  const response = await fetch(`${API_BASE_URL}/graves/deleted`, {
+    credentials: "include",
+    method: "GET",
+  });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -447,7 +493,10 @@ export async function getDeletedGraves(): Promise<DeletedGraveWithInformerData[]
 }
 
 export async function eraseGrave(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}/erase`, { method: "POST" });
+  const response = await fetch(`${API_BASE_URL}/graves/${id}/erase`, {
+    credentials: "include",
+    method: "POST",
+  });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -456,7 +505,10 @@ export async function eraseGrave(id: string): Promise<void> {
 }
 
 export async function restoreGrave(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}/restore`, { method: "POST" });
+  const response = await fetch(`${API_BASE_URL}/graves/${id}/restore`, {
+    credentials: "include",
+    method: "POST",
+  });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -465,7 +517,10 @@ export async function restoreGrave(id: string): Promise<void> {
 }
 
 export async function permanentDeleteGrave(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}/permanent`, { method: "DELETE" });
+  const response = await fetch(`${API_BASE_URL}/graves/${id}/permanent`, {
+    credentials: "include",
+    method: "DELETE",
+  });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);

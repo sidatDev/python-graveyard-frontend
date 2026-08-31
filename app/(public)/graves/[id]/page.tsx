@@ -65,15 +65,7 @@ export default function GraveDetailPage() {
 
   useEffect(() => {
     getGraveWithInformer(id)
-      .then((data) => {
-        // Pending public reservations (no plot assigned yet) aren't
-        // published — same rule the list page already enforces.
-        if (data.grave_id === null) {
-          setError("Record not found.");
-          return;
-        }
-        setGrave(data);
-      })
+      .then((data) => setGrave(data))
       .catch((err) => setError(err instanceof Error ? err.message : "Record not found."))
       .finally(() => setLoading(false));
   }, [id]);
