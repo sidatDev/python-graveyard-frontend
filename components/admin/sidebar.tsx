@@ -4,9 +4,23 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Shield, ChevronDown } from "lucide-react";
+import { LayoutDashboard, Users, Shield, ChevronDown, ScrollText } from "lucide-react";
+import ResizableSidebar from "@/components/admin/ResizableSidebar";
 
-const menuItems = [
+interface SubMenuItem {
+  label: string;
+  href?: string;
+  children?: { label: string; href: string }[];
+}
+
+interface MenuItem {
+  label: string;
+  href?: string;
+  icon: typeof LayoutDashboard;
+  subItems?: SubMenuItem[];
+}
+
+const menuItems: MenuItem[] = [
   {
     label: "Dashboard",
     href: "/admin/super-admin/dashboard",
@@ -17,7 +31,13 @@ const menuItems = [
     icon: Users,
     subItems: [
       { label: "View Graves", href: "/admin/super-admin/graves/view" },
-      { label: "Add Grave", href: "/admin/super-admin/graves/add" },
+      {
+        label: "Add Grave",
+        children: [
+          { label: "Add Grave", href: "/admin/super-admin/graves/add" },
+          { label: "Import Excel", href: "/admin/super-admin/graves/import" },
+        ],
+      },
       { label: "Public Reservation Data", href: "/admin/super-admin/graves/public-reservations" },
       { label: "Deleted Graves", href: "/admin/super-admin/graves/deleted" },
     ],
@@ -40,23 +60,28 @@ const menuItems = [
       { label: "Deleted Users", href: "/admin/super-admin/users/deleted" },
     ],
   },
+  {
+    label: "Platform Logs Management",
+    icon: ScrollText,
+    subItems: [{ label: "View Logs", href: "/admin/super-admin/logs/view" }],
+  },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState<string | null>("User Management");
+  const [openSubMenu, setOpenSubMenu] = useState<string | null>(null);
 
   const toggleMenu = (label: string) => {
     setOpenMenu((prev) => (prev === label ? null : label));
   };
 
-  return (
-    <aside className="flex h-screen w-64 flex-col border-r border-gray-200 bg-white">
-      <div className="border-b border-gray-200 px-6 py-5">
-        <h2 className="text-lg font-semibold text-gray-900">Super Admin Panel</h2>
-      </div>
+  const toggleSubMenu = (href: string) => {
+    setOpenSubMenu((prev) => (prev === href ? null : href));
+  };
 
-      <nav className="flex-1 space-y-1 px-3 py-4">
+  return (
+    <ResizableSidebar title="Super Admin Panel">
         {menuItems.map((item) => {
           const Icon = item.icon;
 
@@ -100,18 +125,63 @@ export default function Sidebar() {
               {isOpen && (
                 <div className="mt-1 space-y-1 pl-11">
                   {item.subItems.map((sub) => {
+                    const hasChildren = Boolean(sub.children?.length);
+                    const isChildActive = sub.children?.some((c) => pathname === c.href) ?? false;
+                    const isSubOpen = openSubMenu === sub.label || isChildActive;
+
+                    if (hasChildren && !sub.href) {
+                      return (
+                        <div key={sub.label}>
+                          <button
+                            type="button"
+                            onClick={() => toggleSubMenu(sub.label)}
+                            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-100"
+                          >
+                            <span>{sub.label}</span>
+                            <ChevronDown
+                              size={14}
+                              className={`transition-transform ${isSubOpen ? "rotate-180" : ""}`}
+                            />
+                          </button>
+
+                          {isSubOpen && (
+                            <div className="ml-4 mt-1 space-y-1 border-l border-gray-200 pl-3">
+                              {sub.children!.map((child) => {
+                                const childActive = pathname === child.href;
+                                return (
+                                  <Link
+                                    key={child.href}
+                                    href={child.href}
+                                    className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition ${
+                                      childActive
+                                        ? "bg-black text-white"
+                                        : "text-gray-600 hover:bg-gray-100"
+                                    }`}
+                                  >
+                                    <span className="h-1 w-1 shrink-0 rounded-full bg-current opacity-60" />
+                                    <span>{child.label}</span>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
                     const isActive = pathname === sub.href;
                     return (
                       <Link
                         key={sub.href}
-                        href={sub.href}
-                        className={`block rounded-lg px-3 py-2 text-sm transition ${
+                        href={sub.href!}
+                        className={`flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${
                           isActive
                             ? "bg-black text-white"
                             : "text-gray-600 hover:bg-gray-100"
                         }`}
                       >
-                        {sub.label}
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" />
+                        <span>{sub.label}</span>
                       </Link>
                     );
                   })}
@@ -120,7 +190,6 @@ export default function Sidebar() {
             </div>
           );
         })}
-      </nav>
-    </aside>
+    </ResizableSidebar>
   );
 }

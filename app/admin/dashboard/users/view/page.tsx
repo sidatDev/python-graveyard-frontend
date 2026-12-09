@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getUsers, eraseUser, type UserData } from "@/services/users";
 import { useModulePermissions } from "@/hooks/usePermissions";
+import { formatDateDDMMYYYY } from "@/utils/dateFormat";
 
 export default function ViewUsersPage() {
   const router = useRouter();
@@ -147,7 +148,7 @@ export default function ViewUsersPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-gray-500">
-                      {new Date(user.created_at).toLocaleDateString()}
+                      {formatDateDDMMYYYY(user.created_at)}
                     </td>
                     {showActionsColumn && (
                       <td className="px-4 py-3">

@@ -1,20 +1,35 @@
 // app\admin\login\page.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
 import { loginUser } from "@/services/auth";
+
+const REMEMBERED_EMAIL_KEY = "remembered_admin_email";
+const SESSION_SECONDS_DEFAULT = 21600; // 6 hours
+const SESSION_SECONDS_REMEMBER = 2592000; // 30 days
 
 export default function AdminLoginPage() {
   const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const savedEmail = localStorage.getItem(REMEMBERED_EMAIL_KEY);
+    if (savedEmail) {
+      const frame = requestAnimationFrame(() => {
+        setEmail(savedEmail);
+        setRememberMe(true);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,11 +37,20 @@ export default function AdminLoginPage() {
     setLoading(true);
 
     try {
-      const { access_token, user } = await loginUser({ email, password });
+      const { access_token, user } = await loginUser({
+        email,
+        password,
+        remember_me: rememberMe,
+      });
 
-      // Cookie expiry (1 hour) matches the JWT's expiry, so when it
-      // auto-deletes, the user is effectively logged out.
-      document.cookie = `token=${access_token}; path=/; max-age=3600`;
+      if (rememberMe) {
+        localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+      } else {
+        localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+      }
+
+      const maxAge = rememberMe ? SESSION_SECONDS_REMEMBER : SESSION_SECONDS_DEFAULT;
+      document.cookie = `token=${access_token}; path=/; max-age=${maxAge}`;
 
       // For client-side UI only (Header, dashboard) — not used for route protection.
       const localStorageUser = {
@@ -130,15 +154,18 @@ export default function AdminLoginPage() {
                 </div>
               </div>
 
-              {/* FORGOT PASSWORD */}
-              {/* <div className="flex justify-end">
-                <Link
-                  href="/admin/forgot-password"
-                  className="text-sm text-gray-600 hover:underline"
-                >
-                  Forgot Password?
-                </Link>
-              </div> */}
+              {/* REMEMBER ME */}
+              <div className="flex items-center justify-between">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-4 w-4 rounded border-gray-300 accent-black"
+                  />
+                  <span>Remember me (30 days)</span>
+                </label>
+              </div>
 
               {/* LOGIN BUTTON */}
               <button

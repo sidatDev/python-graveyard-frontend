@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { LayoutDashboard, Users, MapPin } from "lucide-react";
 import { getRoleById, type RolePermissions } from "@/services/roles";
+import ResizableSidebar from "@/components/admin/ResizableSidebar";
 
 // Maps a permission-matrix module key to its real pages.
 // Add new entries here as more modules get added to the Roles system.
@@ -74,12 +75,7 @@ export default function DynamicSidebar() {
   }, [router]);
 
   return (
-    <aside className="flex h-screen w-64 flex-col border-r border-gray-200 bg-white">
-      <div className="border-b border-gray-200 px-6 py-5">
-        <h2 className="text-lg font-semibold text-gray-900">Dashboard</h2>
-      </div>
-
-      <nav className="flex-1 space-y-1 px-3 py-4">
+    <ResizableSidebar title="Dashboard">
         <Link
           href="/admin/dashboard"
           className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
@@ -119,32 +115,33 @@ export default function DynamicSidebar() {
                   {modulePerms.view && (
                     <Link
                       href={config.viewPath}
-                      className={`block rounded-lg px-3 py-2 text-sm transition ${
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
                         pathname === config.viewPath
                           ? "bg-black text-white"
                           : "text-gray-600 hover:bg-gray-100"
                       }`}
                     >
-                      View {config.label.replace(" Management", "")}
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" />
+                      <span>View {config.label.replace(" Management", "")}</span>
                     </Link>
                   )}
                   {modulePerms.add && (
                     <Link
                       href={config.addPath}
-                      className={`block rounded-lg px-3 py-2 text-sm transition ${
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
                         pathname === config.addPath
                           ? "bg-black text-white"
                           : "text-gray-600 hover:bg-gray-100"
                       }`}
                     >
-                      Add {config.label.replace(" Management", "")}
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" />
+                      <span>Add {config.label.replace(" Management", "")}</span>
                     </Link>
                   )}
                 </div>
               </div>
             );
           })}
-      </nav>
-    </aside>
+    </ResizableSidebar>
   );
 }

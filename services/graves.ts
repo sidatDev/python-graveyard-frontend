@@ -218,14 +218,57 @@ export interface GraveWithInformerPaginatedResponse {
   total_pages: number;
 }
 
+export interface GraveMultiSearchFilters {
+  deceased_name?: string;
+  deceased_surname?: string;
+  father_or_husband_name?: string;
+  gender?: string;
+  identification_number?: string;
+  grave_id?: string;
+  zone_id?: string;
+  informer_full_name?: string;
+  informer_cnic?: string;
+  date_of_death_from?: string;
+  date_of_death_to?: string;
+  date_buried_from?: string;
+  date_buried_to?: string;
+  has_grave_id?: boolean;
+}
+
+export interface GraveSummaryCounts {
+  all: number;
+  male: number;
+  female: number;
+  with_grave_id: number;
+  without_grave_id: number;
+}
+
+function appendAdminFilterParams(
+  query: URLSearchParams,
+  filters?: GraveMultiSearchFilters
+): void {
+  if (!filters) return;
+  for (const [key, value] of Object.entries(filters)) {
+    if (typeof value === "boolean") {
+      query.set(key, String(value));
+      continue;
+    }
+    const trimmed = typeof value === "string" ? value.trim() : "";
+    if (trimmed) {
+      query.set(key, trimmed);
+    }
+  }
+}
+
 export async function searchGravesWithInformers(params: {
   searchField?: AdminGraveSearchField;
   searchTerm?: string;
   searchTermTo?: string;
+  filters?: GraveMultiSearchFilters;
   page?: number;
   pageSize?: number;
 }): Promise<GraveWithInformerPaginatedResponse> {
-  const { searchField, searchTerm, searchTermTo, page = 1, pageSize = 20 } = params;
+  const { searchField, searchTerm, searchTermTo, filters, page = 1, pageSize = 20 } = params;
 
   const query = new URLSearchParams({
     page: String(page),
@@ -241,6 +284,7 @@ export async function searchGravesWithInformers(params: {
       query.set("search_term_to", searchTermTo);
     }
   }
+  appendAdminFilterParams(query, filters);
 
   const response = await fetch(`${API_BASE_URL}/graves/with-informers/search?${query.toString()}`, {
     credentials: "include",
@@ -255,10 +299,217 @@ export async function searchGravesWithInformers(params: {
   return response.json();
 }
 
+export async function exportGravesCsv(filters?: GraveMultiSearchFilters): Promise<void> {
+  const query = new URLSearchParams();
+  appendAdminFilterParams(query, filters);
+  const qs = query.toString();
+  const url = `${API_BASE_URL}/graves/with-informers/export${qs ? `?${qs}` : ""}`;
+
+  const response = await fetch(url, {
+    credentials: "include",
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.detail ?? "Failed to export CSV.");
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = "graves-export.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+export interface GraveImportRowData {
+  grave_id: number | null;
+  old_grave_id: string | null;
+  google_map_location: string | null;
+  zone_id: string | null;
+  deceased_name: string;
+  deceased_surname: string | null;
+  father_or_husband_name: string | null;
+  date_of_birth: string | null;
+  date_of_death: string | null;
+  date_buried: string | null;
+  islamic_date_of_death: string | null;
+  identification_type: IdentificationType | null;
+  identification_number: string | null;
+  gender: string | null;
+  reason_of_death: string | null;
+  neighbor_grave_id_1: number | null;
+  neighbor_grave_id_2: number | null;
+  native_place: string | null;
+}
+
+export interface GraveImportExistingSummary {
+  id: string;
+  grave_id: number | null;
+  old_grave_id: string | null;
+  deceased_name: string;
+  deceased_surname: string | null;
+  date_buried: string | null;
+  identification_number: string | null;
+  native_place: string | null;
+}
+
+export type GraveImportDiffStatus = "new" | "duplicate" | "conflict" | "invalid";
+
+export interface GraveImportDiffItem {
+  row_number: number;
+  status: GraveImportDiffStatus;
+  reason: string | null;
+  excel_row: GraveImportRowData;
+  existing_row: GraveImportExistingSummary | null;
+}
+
+export interface GraveImportDiffResponse {
+  summary: {
+    total: number;
+    new: number;
+    duplicate: number;
+    conflict: number;
+    invalid: number;
+  };
+  rows: GraveImportDiffItem[];
+}
+
+export async function downloadGraveImportTemplate(): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/graves/import/template`, {
+    credentials: "include",
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.detail ?? "Failed to download template.");
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = "graves-import-template.xlsx";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+export async function previewGraveImportDiff(file: File): Promise<GraveImportDiffResponse> {
+  const buffer = await file.arrayBuffer();
+  const response = await fetch(`${API_BASE_URL}/graves/import/diff`, {
+    credentials: "include",
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-File-Name": file.name,
+    },
+    body: buffer,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.detail ?? "Failed to analyze Excel file.");
+  }
+
+  return response.json();
+}
+
+export async function commitGraveImport(rows: GraveImportRowData[]): Promise<{ inserted: number }> {
+  const response = await fetch(`${API_BASE_URL}/graves/import/commit`, {
+    credentials: "include",
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rows }),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.detail ?? "Failed to import graves.");
+  }
+
+  return response.json();
+}
+
+export interface DashboardYearCount {
+  year: number;
+  count: number;
+}
+
+export interface DashboardPlaceCount {
+  native_place: string;
+  count: number;
+}
+
+export interface DashboardRecentGrave {
+  id: string;
+  deceased_name: string;
+  deceased_surname: string | null;
+  gender: string | null;
+  date_buried: string | null;
+  native_place: string | null;
+  created_at: string;
+}
+
+export interface DashboardStatsResponse {
+  total_graves: number;
+  male_graves: number;
+  female_graves: number;
+  unknown_gender_graves: number;
+  with_grave_id: number;
+  without_grave_id: number;
+  total_informers: number;
+  total_users: number;
+  active_users: number;
+  total_roles: number;
+  deleted_graves: number;
+  burials_by_year: DashboardYearCount[];
+  top_native_places: DashboardPlaceCount[];
+  recent_graves: DashboardRecentGrave[];
+}
+
+export async function getDashboardStats(): Promise<DashboardStatsResponse> {
+  const response = await fetch(`${API_BASE_URL}/graves/dashboard/stats`, {
+    credentials: "include",
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.detail ?? "Failed to fetch dashboard stats.");
+  }
+
+  return response.json();
+}
+
+export async function getGraveSummaryCounts(): Promise<GraveSummaryCounts> {
+  const response = await fetch(`${API_BASE_URL}/graves/with-informers/summary`, {
+    credentials: "include",
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.detail ?? "Failed to fetch grave summary.");
+  }
+
+  return response.json();
+}
+
 // Fields the type-ahead suggestion dropdown supports - a small subset of
 // AdminGraveSearchField. Kept in sync with SUGGESTION_FIELDS in
 // app/controllers/grave_controller.py.
-export type GraveSuggestionField = "deceased_name" | "deceased_surname";
+export type GraveSuggestionField =
+  | "deceased_name"
+  | "deceased_surname"
+  | "father_or_husband_name"
+  | "informer_full_name";
 
 export async function getGraveSearchSuggestions(params: {
   searchField: GraveSuggestionField;

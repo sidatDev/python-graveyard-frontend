@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getGravesWithInformers, eraseGrave, type GraveWithInformerData } from "@/services/graves";
 import { useModulePermissions } from "@/hooks/usePermissions";
+import { formatDateDDMMYYYY, formatDateTimeDDMMYYYY } from "@/utils/dateFormat";
 
 const PUBLIC_SOURCE_LABEL = "Public Website Reservation";
 
@@ -217,14 +218,11 @@ export default function PublicReservationDataPage() {
                     <td className="px-4 py-3">
                       {grave.deceased_name} {grave.deceased_surname ?? ""}
                     </td>
-                    <td className="px-4 py-3">{grave.date_of_death ?? "—"}</td>
+                    <td className="px-4 py-3">{formatDateDDMMYYYY(grave.date_of_death)}</td>
                     <td className="px-4 py-3">{grave.gender ?? "—"}</td>
                     <td className="px-4 py-3">{grave.native_place ?? "—"}</td>
                     <td className="px-4 py-3 text-gray-500">
-                      {new Date(grave.created_at).toLocaleString(undefined, {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      })}
+                      {formatDateTimeDDMMYYYY(grave.created_at)}
                     </td>
                     <td className="px-4 py-3">{grave.informer_full_name ?? "—"}</td>
                     <td className="px-4 py-3">{grave.informer_contact_number ?? "—"}</td>

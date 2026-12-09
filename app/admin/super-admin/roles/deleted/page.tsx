@@ -7,6 +7,7 @@ import {
   permanentDeleteRole,
   type DeletedRoleData,
 } from "@/services/roles";
+import { formatDateTimeDDMMYYYY } from "@/utils/dateFormat";
 
 export default function DeletedRolesPage() {
   const [roles, setRoles] = useState<DeletedRoleData[]>([]);
@@ -92,7 +93,7 @@ export default function DeletedRolesPage() {
                   <tr key={role.id} className="border-t border-gray-100">
                     <td className="px-4 py-3">{role.name}</td>
                     <td className="px-4 py-3 text-gray-500">
-                      {new Date(role.deleted_at).toLocaleString()}
+                      {formatDateTimeDDMMYYYY(role.deleted_at)}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">

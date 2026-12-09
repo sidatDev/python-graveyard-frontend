@@ -8,6 +8,7 @@ import {
   permanentDeleteUser,
   type DeletedUserData,
 } from "@/services/users";
+import { formatDateTimeDDMMYYYY } from "@/utils/dateFormat";
 
 export default function DeletedUsersPage() {
   const [users, setUsers] = useState<DeletedUserData[]>([]);
@@ -99,7 +100,7 @@ export default function DeletedUsersPage() {
                     <td className="px-4 py-3">{user.phone ?? "—"}</td>
                     <td className="px-4 py-3">{user.is_super_admin ? "Super Admin" : "Staff"}</td>
                     <td className="px-4 py-3 text-gray-500">
-                      {new Date(user.deleted_at).toLocaleString()}
+                      {formatDateTimeDDMMYYYY(user.deleted_at)}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">

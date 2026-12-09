@@ -7,6 +7,7 @@ import {
   permanentDeleteGrave,
   type DeletedGraveWithInformerData,
 } from "@/services/graves";
+import { formatDateTimeDDMMYYYY } from "@/utils/dateFormat";
 
 export default function DeletedGravesPage() {
   const [graves, setGraves] = useState<DeletedGraveWithInformerData[]>([]);
@@ -106,7 +107,7 @@ export default function DeletedGravesPage() {
                     <td className="px-4 py-3">{grave.informer_full_name ?? "—"}</td>
                     <td className="px-4 py-3">{grave.informer_contact_number ?? "—"}</td>
                     <td className="px-4 py-3 text-gray-500">
-                      {new Date(grave.deleted_at).toLocaleString()}
+                      {formatDateTimeDDMMYYYY(grave.deleted_at)}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
