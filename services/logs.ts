@@ -1,3 +1,5 @@
+import { authFetch } from "@/utils/authFetch";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export interface PlatformLogItem {
@@ -51,8 +53,7 @@ export async function getPlatformLogs(params: {
   if (params.dateFrom) query.set("date_from", params.dateFrom);
   if (params.dateTo) query.set("date_to", params.dateTo);
 
-  const response = await fetch(`${API_BASE_URL}/logs/?${query.toString()}`, {
-    credentials: "include",
+  const response = await authFetch(`${API_BASE_URL}/logs/?${query.toString()}`, {
     method: "GET",
   });
 
@@ -65,8 +66,7 @@ export async function getPlatformLogs(params: {
 }
 
 export async function getPlatformLogSummary(): Promise<PlatformLogSummary> {
-  const response = await fetch(`${API_BASE_URL}/logs/summary`, {
-    credentials: "include",
+  const response = await authFetch(`${API_BASE_URL}/logs/summary`, {
     method: "GET",
   });
 

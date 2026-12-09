@@ -1,3 +1,5 @@
+import { authFetch } from "@/utils/authFetch";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export type IdentificationType = "cnic" | "passport" | "nicop" | "other";
@@ -27,7 +29,7 @@ export interface GraveData {
 }
 
 export async function getGraves(): Promise<GraveData[]> {
-  const response = await fetch(`${API_BASE_URL}/graves/`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/`, {
     credentials: "include",
     method: "GET",
   });
@@ -74,7 +76,7 @@ export async function searchGraves(params: {
     page_size: String(pageSize),
   });
 
-  const response = await fetch(`${API_BASE_URL}/graves/search?${query.toString()}`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/search?${query.toString()}`, {
     credentials: "include",
     method: "GET",
   });
@@ -106,7 +108,7 @@ export async function findGrave(params: {
   if (graveId) query.set("grave_id", graveId);
   if (name) query.set("name", name);
 
-  const response = await fetch(`${API_BASE_URL}/graves/find?${query.toString()}`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/find?${query.toString()}`, {
     credentials: "include",
     method: "GET",
   });
@@ -135,7 +137,7 @@ export async function getPublicGraveSuggestions(params: {
     limit: String(limit),
   });
 
-  const response = await fetch(`${API_BASE_URL}/graves/suggestions?${query.toString()}`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/suggestions?${query.toString()}`, {
     credentials: "include",
     method: "GET",
   });
@@ -182,7 +184,7 @@ export interface GraveWithInformerData {
 }
 
 export async function getGravesWithInformers(): Promise<GraveWithInformerData[]> {
-  const response = await fetch(`${API_BASE_URL}/graves/with-informers`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/with-informers`, {
     credentials: "include",
     method: "GET",
   });
@@ -286,7 +288,7 @@ export async function searchGravesWithInformers(params: {
   }
   appendAdminFilterParams(query, filters);
 
-  const response = await fetch(`${API_BASE_URL}/graves/with-informers/search?${query.toString()}`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/with-informers/search?${query.toString()}`, {
     credentials: "include",
     method: "GET",
   });
@@ -305,7 +307,7 @@ export async function exportGravesCsv(filters?: GraveMultiSearchFilters): Promis
   const qs = query.toString();
   const url = `${API_BASE_URL}/graves/with-informers/export${qs ? `?${qs}` : ""}`;
 
-  const response = await fetch(url, {
+  const response = await authFetch(url, {
     credentials: "include",
     method: "GET",
   });
@@ -380,7 +382,7 @@ export interface GraveImportDiffResponse {
 }
 
 export async function downloadGraveImportTemplate(): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/graves/import/template`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/import/template`, {
     credentials: "include",
     method: "GET",
   });
@@ -403,7 +405,7 @@ export async function downloadGraveImportTemplate(): Promise<void> {
 
 export async function previewGraveImportDiff(file: File): Promise<GraveImportDiffResponse> {
   const buffer = await file.arrayBuffer();
-  const response = await fetch(`${API_BASE_URL}/graves/import/diff`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/import/diff`, {
     credentials: "include",
     method: "POST",
     headers: {
@@ -422,7 +424,7 @@ export async function previewGraveImportDiff(file: File): Promise<GraveImportDif
 }
 
 export async function commitGraveImport(rows: GraveImportRowData[]): Promise<{ inserted: number }> {
-  const response = await fetch(`${API_BASE_URL}/graves/import/commit`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/import/commit`, {
     credentials: "include",
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -475,7 +477,7 @@ export interface DashboardStatsResponse {
 }
 
 export async function getDashboardStats(): Promise<DashboardStatsResponse> {
-  const response = await fetch(`${API_BASE_URL}/graves/dashboard/stats`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/dashboard/stats`, {
     credentials: "include",
     method: "GET",
   });
@@ -489,7 +491,7 @@ export async function getDashboardStats(): Promise<DashboardStatsResponse> {
 }
 
 export async function getGraveSummaryCounts(): Promise<GraveSummaryCounts> {
-  const response = await fetch(`${API_BASE_URL}/graves/with-informers/summary`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/with-informers/summary`, {
     credentials: "include",
     method: "GET",
   });
@@ -524,7 +526,7 @@ export async function getGraveSearchSuggestions(params: {
     limit: String(limit),
   });
 
-  const response = await fetch(`${API_BASE_URL}/graves/with-informers/suggestions?${query.toString()}`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/with-informers/suggestions?${query.toString()}`, {
     credentials: "include",
     method: "GET",
   });
@@ -575,7 +577,7 @@ export interface GraveInformerDetailData {
 }
 
 export async function getGraveWithInformer(id: string): Promise<GraveInformerDetailData> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}/with-informer`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/${id}/with-informer`, {
     credentials: "include",
     method: "GET",
   });
@@ -623,7 +625,7 @@ export async function updateGraveWithInformer(
   id: string,
   payload: GraveInformerUpdatePayload
 ): Promise<GraveInformerDetailData> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}/with-informer`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/${id}/with-informer`, {
     credentials: "include",
     method: "PATCH",
     headers: {
@@ -642,7 +644,7 @@ export async function updateGraveWithInformer(
 
 
 export async function deleteGrave(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/${id}`, {
     credentials: "include",
     method: "DELETE",
   });
@@ -686,7 +688,7 @@ export interface CreateGraveInformerPayload {
 export async function createGraveWithInformer(
   payload: CreateGraveInformerPayload
 ): Promise<GraveInformerDetailData> {
-  const response = await fetch(`${API_BASE_URL}/graves/with-informer`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/with-informer`, {
     credentials: "include",
     method: "POST",
     headers: {
@@ -730,7 +732,7 @@ export interface DeletedGraveWithInformerData {
 }
 
 export async function getDeletedGraves(): Promise<DeletedGraveWithInformerData[]> {
-  const response = await fetch(`${API_BASE_URL}/graves/deleted`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/deleted`, {
     credentials: "include",
     method: "GET",
   });
@@ -744,7 +746,7 @@ export async function getDeletedGraves(): Promise<DeletedGraveWithInformerData[]
 }
 
 export async function eraseGrave(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}/erase`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/${id}/erase`, {
     credentials: "include",
     method: "POST",
   });
@@ -756,7 +758,7 @@ export async function eraseGrave(id: string): Promise<void> {
 }
 
 export async function restoreGrave(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}/restore`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/${id}/restore`, {
     credentials: "include",
     method: "POST",
   });
@@ -768,7 +770,7 @@ export async function restoreGrave(id: string): Promise<void> {
 }
 
 export async function permanentDeleteGrave(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/graves/${id}/permanent`, {
+  const response = await authFetch(`${API_BASE_URL}/graves/${id}/permanent`, {
     credentials: "include",
     method: "DELETE",
   });

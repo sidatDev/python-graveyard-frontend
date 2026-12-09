@@ -1,4 +1,6 @@
 // services\roles.ts
+import { authFetch } from "@/utils/authFetch";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export type PermissionKey = "view" | "add" | "edit" | "delete";
@@ -33,7 +35,7 @@ export interface UpdateRolePayload {
 }
 
 export async function createRole(payload: CreateRolePayload): Promise<RoleData> {
-  const response = await fetch(`${API_BASE_URL}/roles/`, {
+  const response = await authFetch(`${API_BASE_URL}/roles/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -48,7 +50,7 @@ export async function createRole(payload: CreateRolePayload): Promise<RoleData> 
 }
 
 export async function getRoles(): Promise<RoleData[]> {
-  const response = await fetch(`${API_BASE_URL}/roles/`, { method: "GET" });
+  const response = await authFetch(`${API_BASE_URL}/roles/`, { method: "GET" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -59,7 +61,7 @@ export async function getRoles(): Promise<RoleData[]> {
 }
 
 export async function getRoleById(id: string): Promise<RoleData> {
-  const response = await fetch(`${API_BASE_URL}/roles/${id}`, { method: "GET" });
+  const response = await authFetch(`${API_BASE_URL}/roles/${id}`, { method: "GET" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -70,7 +72,7 @@ export async function getRoleById(id: string): Promise<RoleData> {
 }
 
 export async function updateRole(id: string, payload: UpdateRolePayload): Promise<RoleData> {
-  const response = await fetch(`${API_BASE_URL}/roles/${id}`, {
+  const response = await authFetch(`${API_BASE_URL}/roles/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -85,7 +87,7 @@ export async function updateRole(id: string, payload: UpdateRolePayload): Promis
 }
 
 export async function eraseRole(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/roles/${id}/erase`, { method: "POST" });
+  const response = await authFetch(`${API_BASE_URL}/roles/${id}/erase`, { method: "POST" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -94,7 +96,7 @@ export async function eraseRole(id: string): Promise<void> {
 }
 
 export async function getDeletedRoles(): Promise<DeletedRoleData[]> {
-  const response = await fetch(`${API_BASE_URL}/roles/deleted`, { method: "GET" });
+  const response = await authFetch(`${API_BASE_URL}/roles/deleted`, { method: "GET" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -105,7 +107,7 @@ export async function getDeletedRoles(): Promise<DeletedRoleData[]> {
 }
 
 export async function restoreRole(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/roles/${id}/restore`, { method: "POST" });
+  const response = await authFetch(`${API_BASE_URL}/roles/${id}/restore`, { method: "POST" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -114,7 +116,7 @@ export async function restoreRole(id: string): Promise<void> {
 }
 
 export async function permanentDeleteRole(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/roles/${id}/permanent`, { method: "DELETE" });
+  const response = await authFetch(`${API_BASE_URL}/roles/${id}/permanent`, { method: "DELETE" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);

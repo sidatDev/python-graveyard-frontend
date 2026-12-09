@@ -1,7 +1,19 @@
 // services/users.ts
 "use server"
 
+import { cookies } from "next/headers";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
+async function serverAuthFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("token")?.value;
+  const headers = new Headers(init.headers);
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  return fetch(input, { ...init, headers });
+}
 
 export interface UserData {
   id: string;
@@ -39,7 +51,7 @@ export interface CreateUserPayload {
 
 
 export async function getUsers(): Promise<UserData[]> {
-  const response = await fetch(`${API_BASE_URL}/users/`, {
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/`, {
     method: "GET",
   });
 
@@ -53,7 +65,7 @@ export async function getUsers(): Promise<UserData[]> {
 
 
 export async function getUserById(id: string): Promise<UserData> {
-  const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/${id}`, {
     method: "GET",
   });
 
@@ -67,7 +79,7 @@ export async function getUserById(id: string): Promise<UserData> {
 
 
 export async function updateUser(id: string, payload: UpdateUserPayload): Promise<UserData> {
-  const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/${id}`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -85,7 +97,7 @@ export async function updateUser(id: string, payload: UpdateUserPayload): Promis
 
 
 export async function deleteUser(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/${id}`, {
     method: "DELETE",
   });
 
@@ -97,7 +109,7 @@ export async function deleteUser(id: string): Promise<void> {
 
 
 export async function createUser(payload: CreateUserPayload): Promise<UserData> {
-  const response = await fetch(`${API_BASE_URL}/users/`, {
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -119,7 +131,7 @@ export interface DeletedUserData extends UserData {
 }
 
 export async function eraseUser(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/users/${id}/erase`, { method: "POST" });
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/${id}/erase`, { method: "POST" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -128,7 +140,7 @@ export async function eraseUser(id: string): Promise<void> {
 }
 
 export async function getDeletedUsers(): Promise<DeletedUserData[]> {
-  const response = await fetch(`${API_BASE_URL}/users/deleted`, { method: "GET" });
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/deleted`, { method: "GET" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -139,7 +151,7 @@ export async function getDeletedUsers(): Promise<DeletedUserData[]> {
 }
 
 export async function restoreUser(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/users/${id}/restore`, { method: "POST" });
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/${id}/restore`, { method: "POST" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -148,7 +160,7 @@ export async function restoreUser(id: string): Promise<void> {
 }
 
 export async function permanentDeleteUser(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/users/${id}/permanent`, { method: "DELETE" });
+  const response = await serverAuthFetch(`${API_BASE_URL}/users/${id}/permanent`, { method: "DELETE" });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
